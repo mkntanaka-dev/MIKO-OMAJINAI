@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>タロット1枚引き｜78枚フルデッキ</title>
+  <meta name="description" content="GitHub Pagesで動く、タロット78枚（大アルカナ＋小アルカナ）対応の1枚引きアプリ。" />
+  <style>
+    :root{
+      --bg:#0b0e14; --panel:#111522; --ink:#e8ecff; --muted:#aab6e6; --accent:#a78bfa; --accent2:#67e8f9;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Kaku Gothic ProN","Noto Sans JP","Meiryo",sans-serif; color:var(--ink);
+         background: radial-gradient(1200px 800px at 10% -10%,#1b2140 0%, #0b0e14 55%) fixed;}
+    .wrap{max-width:1000px; margin:0 auto; padding:28px 16px 48px;}
+    header{display:flex; align-items:center; justify-content:space-between; gap:16px}
+    h1{margin:0; font-size:clamp(20px,3.2vw,28px)}
+    .muted{color:var(--muted)}
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0));
+           border:1px solid rgba(255,255,255,.08);
+           border-radius:16px; padding:18px; box-shadow: 0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04);}
+    .grid{display:grid; grid-template-columns:1.1fr .9fr; gap:18px}
+    @media (max-width:880px){ .grid{grid-template-columns:1fr} }
+    .card{min-height:320px; border-radius:18px; padding:20px; position:relative; overflow:hidden;
+          background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.2)),
+                     radial-gradient(800px 400px at 50% -40%, rgba(167,139,250,.25), transparent 70%);
+          border:1px solid rgba(167,139,250,.35);}
+    .row{display:flex; align-items:center; justify-content:space-between; gap:6px}
+    .pill{display:inline-flex; align-items:center; gap:8px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.05);
+          padding:6px 10px; border-radius:999px; font-size:12px}
+    .title{font-weight:700; font-size:clamp(18px,2.5vw,22px)}
+    .mean{margin-top:10px; line-height:1.8}
+    .keyword{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+    .keyword span{font-size:12px; padding:6px 10px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08)}
+    .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+    button{cursor:pointer; border:1px solid rgba(255,255,255,.12);
+           background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); color:var(--ink);
+           padding:10px 14px; border-radius:12px; font-weight:700}
+    button:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(0,0,0,.35)}
+    .primary{background:linear-gradient(180deg, rgba(167,139,250,.6), rgba(103,232,249,.55)); color:#0b0e14; border:0}
+    label{font-size:13px; color:var(--muted)}
+    input[type="checkbox"]{transform:translateY(1px)}
+    .history{display:grid; gap:12px; max-height:420px; overflow:auto}
+    .hitem{display:flex; gap:12px}
+    .mini{width:52px; height:78px; border-radius:10px; display:grid; place-items:center;
+          background:linear-gradient(160deg,#131a2e,#0f1424); border:1px solid rgba(167,139,250,.35); color:var(--muted); font-weight:700}
+    .meta{font-size:12px; color:var(--muted)}
+    hr{border:none; border-top:1px dashed rgba(255,255,255,.12); margin:14px 0}
+    footer{margin-top:26px; font-size:12px; color:var(--muted); text-align:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>タロット1枚引き <span class="muted">— 78枚フルデッキ</span></h1>
+        <div class="muted">Major & Minor Arcana ／ 正位置・逆位置対応。ページ1枚で動作。</div>
+      </div>
+      <div class="muted">© <span id="year"></span> Tarot</div>
+    </header>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="grid">
+        <section class="card" aria-live="polite">
+          <div class="row">
+            <div class="pill" id="pill">Ready · 準備OK</div>
+            <div class="row" style="gap:12px">
+              <label><input type="checkbox" id="allowReverse" checked> 逆位置を含める</label>
+              <label><input type="checkbox" id="showKeywords" checked> キーワード表示</label>
+            </div>
+          </div>
+          <div style="margin-top:8px">
+            <div class="title" id="cname">カードを引いてください</div>
+            <div class="muted" id="csub">—</div>
+          </div>
+          <div class="mean" id="cmean">「🔮 1枚引く」を押すと、今日の指針が表示されます。</div>
+          <div class="keyword" id="ckeys" hidden></div>
+        </section>
+
+        <section class="panel">
+          <div class="controls">
+            <button class="primary" id="draw">🔮 1枚引く</button>
+            <button id="share">共有テキストをコピー</button>
+            <button id="reset">クリア</button>
+          </div>
+          <hr/>
+          <div class="muted" style="margin-bottom:8px">履歴</div>
+          <div class="history" id="history"></div>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      MIT License / 画像不要・オフライン動作。リポジトリ直下に index.html として配置してください。
+    </footer>
+  </div>
+
+<script>
+const yearEl = document.getElementById('year'); yearEl.textContent = new Date().getFullYear();
+const pad = (n)=> String(n).padStart(2,'0');
+
+// ===== Major Arcana =====
+const MAJOR = [
+ {no:0, name:"愚者 / The Fool", up:"自由、無垢、新しい旅立ち。流れに乗って一歩を。", rev:"衝動や準備不足。まずは足元固め。", k:["自由","冒険","直感","ゼロ"]},
+ {no:1, name:"魔術師 / The Magician", up:"意図と行動が一致。今ある資源で創造。", rev:"計画不足・空回り。小さく検証。", k:["集中","開始","技術","表現"]},
+ {no:2, name:"女教皇 / The High Priestess", up:"静かな洞察。情報を集め、直感を信じる。", rev:"感情過多・閉塞。バランスを整える。", k:["直感","静けさ","学び","内観"]},
+ {no:3, name:"女帝 / The Empress", up:"豊かさ・育成・受容。創作が実る。", rev:"過保護・停滞。与受の均衡を。", k:["愛","創造","自然","繁栄"]},
+ {no:4, name:"皇帝 / The Emperor", up:"構造・責任・決断。リーダーシップで前進。", rev:"硬直・支配過多。柔軟性を。", k:["秩序","安定","統率","父性"]},
+ {no:5, name:"法王 / The Hierophant", up:"伝統・師・共同体。正道に学ぶ。", rev:"形式主義・閉鎖。自分の答えを探す。", k:["教育","信頼","指導","倫理"]},
+ {no:6, name:"恋人 / The Lovers", up:"価値観の一致・選択・調和。心に沿う決断。", rev:"優柔不断・迷い。本心に戻る。", k:["関係","選択","調和","愛"]},
+ {no:7, name:"戦車 / The Chariot", up:"意思の統合・突破・勝利。迷いを束ねる。", rev:"焦り・暴走。方向再調整。", k:["推進","制御","達成","移動"]},
+ {no:8, name:"力 / Strength", up:"優しさ×勇気。自分を受容し状況を制す。", rev:"自己否定・消耗。休息と自己慈愛。", k:["忍耐","内なる力","慈愛","回復"]},
+ {no:9, name:"隠者 / The Hermit", up:"一時停止・熟考。静かな探求。", rev:"孤立しすぎ。外との接点を。", k:["内省","知恵","導き","間"]},
+ {no:10, name:"運命の輪 / Wheel of Fortune", up:"転機・好機。流れに乗る準備。", rev:"停滞感。小さい行動で風を起こす。", k:["循環","シンクロ","転換","タイミング"]},
+ {no:11, name:"正義 / Justice", up:"バランス・是正。事実に基づく判断。", rev:"不均衡・偏り。整える箇所特定。", k:["公平","契約","調整","整合性"]},
+ {no:12, name:"吊るされた男 / The Hanged Man", up:"視点変更・献身。止まることで見える。", rev:"無益な我慢。優先順位付け。", k:["保留","洞察","手放し","献身"]},
+ {no:13, name:"死神 / Death", up:"終焉と刷新。余白が新生を招く。", rev:"変化抵抗。古い殻を脱ぐ。", k:["変容","区切り","再生","脱皮"]},
+ {no:14, name:"節制 / Temperance", up:"調和・配合・中庸。ペース良く混ぜる。", rev:"過不足。休養と再調整。", k:["バランス","節度","ブレンド","流れ"]},
+ {no:15, name:"悪魔 / The Devil", up:"執着・依存の可視化。鎖は外せる。", rev:"解放の兆し。小さな成功体験。", k:["欲望","束縛","影","解放"]},
+ {no:16, name:"塔 / The Tower", up:"崩壊と覚醒。真実へリセット。", rev:"被害軽減。備えと軟着陸。", k:["破壊","見直し","衝撃","安全策"]},
+ {no:17, name:"星 / The Star", up:"希望・癒やし・導き。遠い光に一歩。", rev:"期待疲れ。セルフケア。", k:["希望","回復","着想","信頼"]},
+ {no:18, name:"月 / The Moon", up:"感受性・夢・潜在意識。静かに観察。", rev:"不安増幅。具体化して手懐ける。", k:["潜在","想像","揺らぎ","記録"]},
+ {no:19, name:"太陽 / The Sun", up:"成功・喜び・明朗。素直に進む。", rev:"空回り。基本と体調管理。", k:["活力","達成","祝福","純粋"]},
+ {no:20, name:"審判 / Judgement", up:"再起・覚醒・呼びかけ。学びを活かす。", rev:"踏ん切り不足。小さな決心。", k:["復活","評価","使命","告知"]},
+ {no:21, name:"世界 / The World", up:"完成・統合・到達。一区切りして次章へ。", rev:"未完了。最後の1ピース。", k:["達成","統合","完結","新章"]}
+];
+
+// ===== Minor Arcana helpers =====
+const SUITS = {
+  Wands: {jp:"ワンド", kpos:["情熱","行動","創造"]},
+  Cups: {jp:"カップ", kpos:["愛情","感受性","つながり"]},
+  Swords: {jp:"ソード", kpos:["思考","決断","真実"]},
+  Pentacles: {jp:"ペンタクル", kpos:["物質","仕事","現実"]}
+};
+function M(suit, rank, up, rev, extraK){ return {suit, rank, name: SUITS[suit].jp + "の" + rank, up, rev, k: extraK || []}; }
+
+const WANDS = [
+M("Wands","エース","情熱の芽生え・着火。新しい行動の始まり。","空回り・焦り。まず小さく試す。",["始動","情熱"]),
+M("Wands","2","計画と展望。選択肢を見渡す。","決めきれない。優先順位付け。"),
+M("Wands","3","見通し良好・協働で前進。","待ちすぎ停滞。小さな実行を。"),
+M("Wands","4","安定・祝福・コミュニティ。","浮つき・短命。基礎固め。"),
+M("Wands","5","競争・切磋琢磨。","無益な衝突。共通目的へ。"),
+M("Wands","6","勝利・評価・注目。","過信・短期的。維持を意識。"),
+M("Wands","7","主張・踏ん張り・防衛。","抵抗疲れ。柔軟な戦略。"),
+M("Wands","8","急展開・スピード・連絡。","遅延・混線。段取り見直し。"),
+M("Wands","9","用心・準備・熟練。","疑心暗鬼。休息を挟む。"),
+M("Wands","10","背負いすぎ・責任過多。","手放しと分担で軽量化。"),
+M("Wands","ペイジ","情熱の学び・良い知らせ。","落ち着き不足。基礎訓練。"),
+M("Wands","ナイト","行動力・突進・冒険。","短絡・無謀。方向確認。"),
+M("Wands","クイーン","魅力・温かい推進力。","気まぐれ。継続性を。"),
+M("Wands","キング","統率・ビジョン・実行力。","独断。協働と器。")
+];
+const CUPS = [
+M("Cups","エース","愛情の芽生え・心の満ち足り。","感情の氾濫。境界線を。"),
+M("Cups","2","相互理解・パートナーシップ。","不均衡・依存。対話で調整。"),
+M("Cups","3","喜びの共有・祝宴・仲間。","噂・遊びすぎ。節度。"),
+M("Cups","4","倦怠・内省・見落とし。","新提案へ心を開く。"),
+M("Cups","5","喪失感・後悔。","残るものに目を向け再起。"),
+M("Cups","6","ノスタルジー・優しさ。","後ろ向き。今ここへ。"),
+M("Cups","7","選択肢過多・空想。","現実検証・優先順位。"),
+M("Cups","8","離脱・方向転換。","未練。真の望みの再確認。"),
+M("Cups","9","願望成就・満足。","享楽過多。感謝と節度。"),
+M("Cups","10","家族的幸福・調和。","表面だけの円満。対話。"),
+M("Cups","ペイジ","優しいニュース・感性の学び。","過敏・逃避。境界線を。"),
+M("Cups","ナイト","ロマンス・想いを運ぶ。","気分屋・曖昧。誠実さ。"),
+M("Cups","クイーン","共感・癒やし・受容。","過保護・情に流される。"),
+M("Cups","キング","成熟した思いやり・器。","感情操作・閉塞。")
+];
+const SWORDS = [
+M("Swords","エース","真実の一刀・決断・明晰さ。","硬直・独断。柔らかい伝達。"),
+M("Swords","2","膠着・保留。","選択と対話。小さく動く。"),
+M("Swords","3","痛み・別れ・心の傷。","回復開始・意味づけ更新。"),
+M("Swords","4","休息・回復・静養。","停滞長期化。段階的復帰。"),
+M("Swords","5","勝って失う勝利・自己中心。","和解の模索・軌道修正。"),
+M("Swords","6","移行・改善へ向かう旅。","未練・足かせ。計画再点検。"),
+M("Swords","7","策略・単独行動・盗用注意。","正直さが鍵・連携。"),
+M("Swords","8","思考の束縛・自己制限。","枠を外す小実験。"),
+M("Swords","9","不眠・不安・反芻思考。","助けを借り現実検討。"),
+M("Swords","10","終了・どん底・再生前夜。","底打ち。再起の準備。"),
+M("Swords","ペイジ","情報・学び・観察力。","早計・噂。ソース確認。"),
+M("Swords","ナイト","迅速な決断・突進。","攻撃的・拙速。丁寧さ。"),
+M("Swords","クイーン","知性・独立・明晰な助言。","冷淡・批判過多。思いやり。"),
+M("Swords","キング","権威ある判断・法と論理。","独裁・硬直。傾聴。")
+];
+const PENTACLES = [
+M("Pentacles","エース","現実的な新機会・資源の種。","見逃し・先延ばし。小さく始める。"),
+M("Pentacles","2","両立・柔軟なやりくり。","散漫。優先順位と仕分け。"),
+M("Pentacles","3","協働・技能・評価。","噛み合わない。役割再設計。"),
+M("Pentacles","4","保守・所有・安定志向。","固執。循環させ健全化。"),
+M("Pentacles","5","欠乏感・孤立・困窮。","助けを求め資源見直し。"),
+M("Pentacles","6","分配・与える受け取る。","不均衡な取引。条件整理。"),
+M("Pentacles","7","中間評価・成長観察。","焦り。長期視点で微修正。"),
+M("Pentacles","8","鍛錬・反復練習・職人技。","マンネリ。学び直し。"),
+M("Pentacles","9","自立・成果・生活の質。","孤立・虚飾。共有と感謝。"),
+M("Pentacles","10","継承・家・長期的安定。","形式だけの安定。価値再確認。"),
+M("Pentacles","ペイジ","学習・見習い・現実的提案。","慎重すぎ。行動量を。"),
+M("Pentacles","ナイト","堅実・継続・地道な前進。","頑な・遅さ。改善実験。"),
+M("Pentacles","クイーン","実務力・養育・暮らしの豊かさ。","過干渉・過保守。"),
+M("Pentacles","キング","経営・資産・盤石さ。","保守化・停滞。更新を。")
+];
+
+// Build full deck (78)
+const DECK = [
+  ...MAJOR.map(c=>({type:"Major", no:c.no, name:c.name, up:c.up, rev:c.rev, k:c.k})),
+  ...WANDS.map((c,i)=>({type:"Wands", no:i, name:c.name+" / Wands", up:c.up, rev:c.rev, k:[...SUITS.Wands.kpos, ...(c.k||[])]})),
+  ...CUPS.map((c,i)=>({type:"Cups", no:i, name:c.name+" / Cups", up:c.up, rev:c.rev, k:[...SUITS.Cups.kpos, ...(c.k||[])]})),
+  ...SWORDS.map((c,i)=>({type:"Swords", no:i, name:c.name+" / Swords", up:c.up, rev:c.rev, k:[...SUITS.Swords.kpos, ...(c.k||[])]})),
+  ...PENTACLES.map((c,i)=>({type:"Pentacles", no:i, name:c.name+" / Pentacles", up:c.up, rev:c.rev, k:[...SUITS.Pentacles.kpos, ...(c.k||[])]}))
+];
+
+const state = { history: [] };
+const el = (id)=>document.getElementById(id);
+const cname = el("cname"), csub = el("csub"), cmean = el("cmean"), ckeys = el("ckeys");
+const pill = el("pill");
+
+function drawOne(){
+  const allowReverse = el("allowReverse").checked;
+  const card = DECK[Math.floor(Math.random()*DECK.length)];
+  const reversed = allowReverse ? Math.random() < 0.5 : false;
+  const title = card.name + (reversed ? "（逆位置）" : "（正位置）");
+  cname.textContent = title;
+  csub.textContent = (card.type==="Major" ? "Major Arcana No."+pad(card.no) : card.type+" / Minor Arcana");
+  cmean.textContent = reversed ? card.rev : card.up;
+  ckeys.innerHTML = "";
+  if(el("showKeywords").checked){
+    ckeys.hidden = false;
+    (card.k||[]).forEach(s=>{ const t=document.createElement("span"); t.textContent=s; ckeys.appendChild(t); });
+  }else{ ckeys.hidden = true; }
+  const item = {t:new Date().toISOString(), name:title, mean:reversed?card.rev:card.up, id:(card.type==="Major"?"M":"m")+"-"+card.no};
+  state.history.unshift(item); renderHistory();
+  pill.textContent = "Drawn · カードを引きました";
+}
+
+function renderHistory(){
+  const box = el("history"); box.innerHTML="";
+  if(!state.history.length){ box.innerHTML='<div class="muted">まだ履歴はありません。</div>'; return; }
+  state.history.forEach(h=>{
+    const row = document.createElement("div"); row.className="hitem";
+    const mini = document.createElement("div"); mini.className="mini"; mini.textContent=h.id;
+    const meta = document.createElement("div"); meta.className="meta";
+    const dt = new Date(h.t).toLocaleString("ja-JP");
+    meta.innerHTML = "<div><strong>"+h.name+"</strong></div><div class=\"meta\">"+dt+" · "+h.mean+"</div>";
+    row.append(mini, meta); box.appendChild(row);
+  });
+}
+
+function copyShare(){
+  if(!state.history.length){ alert("まずカードを引いてください。"); return; }
+  const h = state.history[0];
+  const text = "【今日のタロット1枚引き】\n"+h.name+"\n指針："+h.mean+"\n#タロット #ワンオラクル";
+  navigator.clipboard.writeText(text).then(()=>{ pill.textContent="Copied · 共有テキストをコピーしました"; });
+}
+
+function resetAll(){
+  state.history=[]; renderHistory();
+  cname.textContent="カードを引いてください"; csub.textContent="—";
+  cmean.textContent="「🔮 1枚引く」を押すと、今日の指針が表示されます。";
+  ckeys.innerHTML=""; ckeys.hidden=true; pill.textContent="Ready · 準備OK";
+}
+
+el("draw").addEventListener("click", drawOne);
+el("share").addEventListener("click", copyShare);
+el("reset").addEventListener("click", resetAll);
+el("showKeywords").addEventListener("change", ()=>{
+  if(!state.history.length) return;
+  const visible = el("showKeywords").checked;
+  ckeys.hidden = !visible;
+});
+</script>
+</body>
+</html>
